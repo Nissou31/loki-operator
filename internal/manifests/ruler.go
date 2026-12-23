@@ -246,7 +246,7 @@ func NewRulerStatefulSet(opts Options) *appsv1.StatefulSet {
 						},
 						Resources: corev1.VolumeResourceRequirements{
 							Requests: map[corev1.ResourceName]resource.Quantity{
-								corev1.ResourceStorage: opts.ResourceRequirements.WALStorage.PVCSize,
+								corev1.ResourceStorage: opts.ResourceRequirements.RulerWALStorage.PVCSize,
 							},
 						},
 						StorageClassName: new(opts.Stack.StorageClassName),

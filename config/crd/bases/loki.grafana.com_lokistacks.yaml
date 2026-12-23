@@ -1266,6 +1266,43 @@ spec:
                           the component.
                         format: int32
                         type: integer
+                      resources:
+                        description: Resources overrides the CPU and memory set by
+                          the LokiStack size.
+                        properties:
+                          limits:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Limits defines the resource limits. If a limit is lower than the request set by the
+                              LokiStack size, the request is lowered to the limit.
+                            type: object
+                          requests:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Requests overrides the resource requests set by the LokiStack size.
+                              Resources that are not listed keep the value of the LokiStack size.
+                            type: object
+                        type: object
+                      storageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          StorageSize overrides the size of the data volume set by the LokiStack size.
+                          Only supported for the compactor, index gateway, ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                       tolerations:
                         description: |-
                           Tolerations defines the tolerations required by a node to schedule
@@ -1308,7 +1345,20 @@ spec:
                               type: string
                           type: object
                         type: array
+                      walStorageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          WALStorageSize overrides the size of the write-ahead log volume set by the LokiStack size.
+                          Only supported for the ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                     type: object
+                    x-kubernetes-validations:
+                    - message: walStorageSize is not supported for this component
+                      rule: '!has(self.walStorageSize)'
                   distributor:
                     description: Distributor defines the distributor component spec.
                     properties:
@@ -1682,6 +1732,43 @@ spec:
                           the component.
                         format: int32
                         type: integer
+                      resources:
+                        description: Resources overrides the CPU and memory set by
+                          the LokiStack size.
+                        properties:
+                          limits:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Limits defines the resource limits. If a limit is lower than the request set by the
+                              LokiStack size, the request is lowered to the limit.
+                            type: object
+                          requests:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Requests overrides the resource requests set by the LokiStack size.
+                              Resources that are not listed keep the value of the LokiStack size.
+                            type: object
+                        type: object
+                      storageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          StorageSize overrides the size of the data volume set by the LokiStack size.
+                          Only supported for the compactor, index gateway, ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                       tolerations:
                         description: |-
                           Tolerations defines the tolerations required by a node to schedule
@@ -1724,7 +1811,21 @@ spec:
                               type: string
                           type: object
                         type: array
+                      walStorageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          WALStorageSize overrides the size of the write-ahead log volume set by the LokiStack size.
+                          Only supported for the ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                     type: object
+                    x-kubernetes-validations:
+                    - message: storageSize and walStorageSize are not supported for
+                        this component
+                      rule: '!has(self.storageSize) && !has(self.walStorageSize)'
                   gateway:
                     description: Gateway defines the lokistack gateway component spec.
                     properties:
@@ -2098,6 +2199,43 @@ spec:
                           the component.
                         format: int32
                         type: integer
+                      resources:
+                        description: Resources overrides the CPU and memory set by
+                          the LokiStack size.
+                        properties:
+                          limits:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Limits defines the resource limits. If a limit is lower than the request set by the
+                              LokiStack size, the request is lowered to the limit.
+                            type: object
+                          requests:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Requests overrides the resource requests set by the LokiStack size.
+                              Resources that are not listed keep the value of the LokiStack size.
+                            type: object
+                        type: object
+                      storageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          StorageSize overrides the size of the data volume set by the LokiStack size.
+                          Only supported for the compactor, index gateway, ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                       tolerations:
                         description: |-
                           Tolerations defines the tolerations required by a node to schedule
@@ -2140,7 +2278,21 @@ spec:
                               type: string
                           type: object
                         type: array
+                      walStorageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          WALStorageSize overrides the size of the write-ahead log volume set by the LokiStack size.
+                          Only supported for the ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                     type: object
+                    x-kubernetes-validations:
+                    - message: storageSize and walStorageSize are not supported for
+                        this component
+                      rule: '!has(self.storageSize) && !has(self.walStorageSize)'
                   indexGateway:
                     description: IndexGateway defines the index gateway component
                       spec.
@@ -2515,6 +2667,43 @@ spec:
                           the component.
                         format: int32
                         type: integer
+                      resources:
+                        description: Resources overrides the CPU and memory set by
+                          the LokiStack size.
+                        properties:
+                          limits:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Limits defines the resource limits. If a limit is lower than the request set by the
+                              LokiStack size, the request is lowered to the limit.
+                            type: object
+                          requests:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Requests overrides the resource requests set by the LokiStack size.
+                              Resources that are not listed keep the value of the LokiStack size.
+                            type: object
+                        type: object
+                      storageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          StorageSize overrides the size of the data volume set by the LokiStack size.
+                          Only supported for the compactor, index gateway, ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                       tolerations:
                         description: |-
                           Tolerations defines the tolerations required by a node to schedule
@@ -2557,7 +2746,20 @@ spec:
                               type: string
                           type: object
                         type: array
+                      walStorageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          WALStorageSize overrides the size of the write-ahead log volume set by the LokiStack size.
+                          Only supported for the ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                     type: object
+                    x-kubernetes-validations:
+                    - message: walStorageSize is not supported for this component
+                      rule: '!has(self.walStorageSize)'
                   ingester:
                     description: Ingester defines the ingester component spec.
                     properties:
@@ -2931,6 +3133,43 @@ spec:
                           the component.
                         format: int32
                         type: integer
+                      resources:
+                        description: Resources overrides the CPU and memory set by
+                          the LokiStack size.
+                        properties:
+                          limits:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Limits defines the resource limits. If a limit is lower than the request set by the
+                              LokiStack size, the request is lowered to the limit.
+                            type: object
+                          requests:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Requests overrides the resource requests set by the LokiStack size.
+                              Resources that are not listed keep the value of the LokiStack size.
+                            type: object
+                        type: object
+                      storageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          StorageSize overrides the size of the data volume set by the LokiStack size.
+                          Only supported for the compactor, index gateway, ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                       tolerations:
                         description: |-
                           Tolerations defines the tolerations required by a node to schedule
@@ -2973,6 +3212,16 @@ spec:
                               type: string
                           type: object
                         type: array
+                      walStorageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          WALStorageSize overrides the size of the write-ahead log volume set by the LokiStack size.
+                          Only supported for the ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                     type: object
                   querier:
                     description: Querier defines the querier component spec.
@@ -3347,6 +3596,43 @@ spec:
                           the component.
                         format: int32
                         type: integer
+                      resources:
+                        description: Resources overrides the CPU and memory set by
+                          the LokiStack size.
+                        properties:
+                          limits:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Limits defines the resource limits. If a limit is lower than the request set by the
+                              LokiStack size, the request is lowered to the limit.
+                            type: object
+                          requests:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Requests overrides the resource requests set by the LokiStack size.
+                              Resources that are not listed keep the value of the LokiStack size.
+                            type: object
+                        type: object
+                      storageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          StorageSize overrides the size of the data volume set by the LokiStack size.
+                          Only supported for the compactor, index gateway, ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                       tolerations:
                         description: |-
                           Tolerations defines the tolerations required by a node to schedule
@@ -3389,7 +3675,21 @@ spec:
                               type: string
                           type: object
                         type: array
+                      walStorageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          WALStorageSize overrides the size of the write-ahead log volume set by the LokiStack size.
+                          Only supported for the ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                     type: object
+                    x-kubernetes-validations:
+                    - message: storageSize and walStorageSize are not supported for
+                        this component
+                      rule: '!has(self.storageSize) && !has(self.walStorageSize)'
                   queryFrontend:
                     description: QueryFrontend defines the query frontend component
                       spec.
@@ -3764,6 +4064,43 @@ spec:
                           the component.
                         format: int32
                         type: integer
+                      resources:
+                        description: Resources overrides the CPU and memory set by
+                          the LokiStack size.
+                        properties:
+                          limits:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Limits defines the resource limits. If a limit is lower than the request set by the
+                              LokiStack size, the request is lowered to the limit.
+                            type: object
+                          requests:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Requests overrides the resource requests set by the LokiStack size.
+                              Resources that are not listed keep the value of the LokiStack size.
+                            type: object
+                        type: object
+                      storageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          StorageSize overrides the size of the data volume set by the LokiStack size.
+                          Only supported for the compactor, index gateway, ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                       tolerations:
                         description: |-
                           Tolerations defines the tolerations required by a node to schedule
@@ -3806,7 +4143,21 @@ spec:
                               type: string
                           type: object
                         type: array
+                      walStorageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          WALStorageSize overrides the size of the write-ahead log volume set by the LokiStack size.
+                          Only supported for the ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                     type: object
+                    x-kubernetes-validations:
+                    - message: storageSize and walStorageSize are not supported for
+                        this component
+                      rule: '!has(self.storageSize) && !has(self.walStorageSize)'
                   ruler:
                     description: Ruler defines the ruler component spec.
                     properties:
@@ -4180,6 +4531,43 @@ spec:
                           the component.
                         format: int32
                         type: integer
+                      resources:
+                        description: Resources overrides the CPU and memory set by
+                          the LokiStack size.
+                        properties:
+                          limits:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Limits defines the resource limits. If a limit is lower than the request set by the
+                              LokiStack size, the request is lowered to the limit.
+                            type: object
+                          requests:
+                            additionalProperties:
+                              anyOf:
+                              - type: integer
+                              - type: string
+                              pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                              x-kubernetes-int-or-string: true
+                            description: |-
+                              Requests overrides the resource requests set by the LokiStack size.
+                              Resources that are not listed keep the value of the LokiStack size.
+                            type: object
+                        type: object
+                      storageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          StorageSize overrides the size of the data volume set by the LokiStack size.
+                          Only supported for the compactor, index gateway, ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                       tolerations:
                         description: |-
                           Tolerations defines the tolerations required by a node to schedule
@@ -4222,6 +4610,16 @@ spec:
                               type: string
                           type: object
                         type: array
+                      walStorageSize:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        description: |-
+                          WALStorageSize overrides the size of the write-ahead log volume set by the LokiStack size.
+                          Only supported for the ingester and ruler.
+                          It is only used when the StatefulSet is created. Existing volumes are not resized.
+                        pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                        x-kubernetes-int-or-string: true
                     type: object
                   useRequestsAsLimits:
                     description: |-

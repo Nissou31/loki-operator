@@ -1112,6 +1112,54 @@ string
 </tbody>
 </table>
 
+## ComponentResourcesSpec { #loki-grafana-com-v1-ComponentResourcesSpec }
+<p>
+(<em>Appears on:</em><a href="#loki-grafana-com-v1-LokiComponentSpec">LokiComponentSpec</a>)
+</p>
+<div>
+<p>ComponentResourcesSpec defines the compute resources of a component.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>
+<code>requests</code><br/>
+<em>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.24/#resourcelist-v1-core">
+Kubernetes core/v1.ResourceList
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>Requests overrides the resource requests set by the LokiStack size.
+Resources that are not listed keep the value of the LokiStack size.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>limits</code><br/>
+<em>
+<a href="https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.24/#resourcelist-v1-core">
+Kubernetes core/v1.ResourceList
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>Limits defines the resource limits. If a limit is lower than the request set by the
+LokiStack size, the request is lowered to the limit.</p>
+</td>
+</tr>
+</tbody>
+</table>
+
 ## CredentialMode { #loki-grafana-com-v1-CredentialMode }
 (<code>string</code> alias)
 <p>
@@ -1542,7 +1590,7 @@ RetentionLimitSpec
 </p>
 <div>
 <p>LokiComponentSpec defines the requirements to configure scheduling
-of each loki component individually.</p>
+and sizing of each loki component individually.</p>
 </div>
 <table>
 <thead>
@@ -1605,6 +1653,48 @@ Kubernetes core/v1.PodAntiAffinity
 <em>(Optional)</em>
 <p>PodAntiAffinity defines the pod anti affinity scheduling rules to schedule pods
 of a component.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>resources</code><br/>
+<em>
+<a href="#loki-grafana-com-v1-ComponentResourcesSpec">
+ComponentResourcesSpec
+</a>
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>Resources overrides the CPU and memory set by the LokiStack size.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>storageSize</code><br/>
+<em>
+k8s.io/apimachinery/pkg/api/resource.Quantity
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>StorageSize overrides the size of the data volume set by the LokiStack size.
+Only supported for the compactor, index gateway, ingester and ruler.
+It is only used when the StatefulSet is created. Existing volumes are not resized.</p>
+</td>
+</tr>
+<tr>
+<td>
+<code>walStorageSize</code><br/>
+<em>
+k8s.io/apimachinery/pkg/api/resource.Quantity
+</em>
+</td>
+<td>
+<em>(Optional)</em>
+<p>WALStorageSize overrides the size of the write-ahead log volume set by the LokiStack size.
+Only supported for the ingester and ruler.
+It is only used when the StatefulSet is created. Existing volumes are not resized.</p>
 </td>
 </tr>
 </tbody>

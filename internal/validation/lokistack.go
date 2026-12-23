@@ -8,6 +8,7 @@ import (
 	"time"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -85,8 +86,14 @@ func (v *LokiStackValidator) validate(ctx context.Context, currentStack, newStac
 		allErrs = append(allErrs, v.validateTenantLimits(newStack.Spec.Limits)...)
 	}
 
+	allErrs = append(allErrs, v.validateComponentSizing(newStack.Spec.Template)...)
+
 	if v.ExtendedValidator != nil {
 		allErrs = append(allErrs, v.ExtendedValidator(ctx, newStack)...)
+	}
+
+	if currentStack != nil && storageSizesChanged(currentStack.Spec.Template, newStack.Spec.Template) {
+		warnings = append(warnings, lokiv1.WarnStorageSizeUpdate)
 	}
 
 	// Check for schema AND retention changes in same update (not allowed)
@@ -290,6 +297,86 @@ func (v *LokiStackValidator) validateTenantLimits(limits *lokiv1.LimitsSpec) fie
 	}
 
 	return allErrs
+}
+
+type namedComponent struct {
+	name string
+	spec lokiv1.LokiComponentSpec
+}
+
+// templateComponents returns all components in a fixed order. Components that are not set are empty.
+func templateComponents(t *lokiv1.LokiTemplateSpec) []namedComponent {
+	if t == nil {
+		t = &lokiv1.LokiTemplateSpec{}
+	}
+
+	components := []namedComponent{}
+	for _, c := range []struct {
+		name string
+		spec *lokiv1.LokiComponentSpec
+	}{
+		{"compactor", t.Compactor},
+		{"distributor", t.Distributor},
+		{"ingester", t.Ingester},
+		{"querier", t.Querier},
+		{"queryFrontend", t.QueryFrontend},
+		{"gateway", t.Gateway},
+		{"indexGateway", t.IndexGateway},
+		{"ruler", t.Ruler},
+	} {
+		component := namedComponent{name: c.name}
+		if c.spec != nil {
+			component.spec = *c.spec
+		}
+		components = append(components, component)
+	}
+	return components
+}
+
+func (v *LokiStackValidator) validateComponentSizing(template *lokiv1.LokiTemplateSpec) field.ErrorList {
+	var allErrs field.ErrorList
+	for _, c := range templateComponents(template) {
+		path := field.NewPath("spec", "template", c.name)
+
+		if r := c.spec.Resources; r != nil {
+			for _, name := range slices.Sorted(maps.Keys(r.Requests)) {
+				request := r.Requests[name]
+				if limit, ok := r.Limits[name]; ok && request.Cmp(limit) > 0 {
+					allErrs = append(allErrs, field.Invalid(
+						path.Child("resources", "requests").Key(string(name)),
+						request.String(),
+						lokiv1.ErrRequestAboveLimit.Error(),
+					))
+				}
+			}
+		}
+
+		if s := c.spec.StorageSize; s != nil && s.Sign() <= 0 {
+			allErrs = append(allErrs, field.Invalid(path.Child("storageSize"), s.String(), lokiv1.ErrStorageSizeNotPositive.Error()))
+		}
+		if s := c.spec.WALStorageSize; s != nil && s.Sign() <= 0 {
+			allErrs = append(allErrs, field.Invalid(path.Child("walStorageSize"), s.String(), lokiv1.ErrStorageSizeNotPositive.Error()))
+		}
+	}
+	return allErrs
+}
+
+func storageSizesChanged(current, updated *lokiv1.LokiTemplateSpec) bool {
+	changed := func(a, b *resource.Quantity) bool {
+		if a == nil || b == nil {
+			return a != b
+		}
+		return a.Cmp(*b) != 0
+	}
+
+	updatedComponents := templateComponents(updated)
+	for i, c := range templateComponents(current) {
+		if changed(c.spec.StorageSize, updatedComponents[i].spec.StorageSize) ||
+			changed(c.spec.WALStorageSize, updatedComponents[i].spec.WALStorageSize) {
+			return true
+		}
+	}
+	return false
 }
 
 func (v *LokiStackValidator) validateHashRingSpec(s lokiv1.LokiStackSpec) field.ErrorList {

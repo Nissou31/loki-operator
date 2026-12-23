@@ -1,6 +1,8 @@
 package internal
 
 import (
+	"maps"
+
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
 
@@ -14,6 +16,8 @@ type ComponentResources struct {
 	Compactor    ResourceRequirements
 	Ruler        ResourceRequirements
 	WALStorage   ResourceRequirements
+	// RulerWALStorage is not part of the size table, it defaults to WALStorage.
+	RulerWALStorage ResourceRequirements
 	// these two don't need a PVCSize
 	Querier       corev1.ResourceRequirements
 	Distributor   corev1.ResourceRequirements
@@ -23,15 +27,16 @@ type ComponentResources struct {
 
 func (c ComponentResources) DeepCopy() ComponentResources {
 	return ComponentResources{
-		IndexGateway:  *c.IndexGateway.DeepCopy(),
-		Ingester:      *c.Ingester.DeepCopy(),
-		Compactor:     *c.Compactor.DeepCopy(),
-		Ruler:         *c.Ruler.DeepCopy(),
-		WALStorage:    *c.WALStorage.DeepCopy(),
-		Querier:       *c.Querier.DeepCopy(),
-		Distributor:   *c.Distributor.DeepCopy(),
-		QueryFrontend: *c.QueryFrontend.DeepCopy(),
-		Gateway:       *c.Gateway.DeepCopy(),
+		IndexGateway:    *c.IndexGateway.DeepCopy(),
+		Ingester:        *c.Ingester.DeepCopy(),
+		Compactor:       *c.Compactor.DeepCopy(),
+		Ruler:           *c.Ruler.DeepCopy(),
+		WALStorage:      *c.WALStorage.DeepCopy(),
+		RulerWALStorage: *c.RulerWALStorage.DeepCopy(),
+		Querier:         *c.Querier.DeepCopy(),
+		Distributor:     *c.Distributor.DeepCopy(),
+		QueryFrontend:   *c.QueryFrontend.DeepCopy(),
+		Gateway:         *c.Gateway.DeepCopy(),
 	}
 }
 
@@ -299,21 +304,69 @@ var resourceRequirementsTable = map[lokiv1.LokiStackSizeType]ComponentResources{
 	},
 }
 
-// ResourceRequirementsForSize returns the resource configuration for a specific LokiStack size.
-func ResourceRequirementsForSize(size lokiv1.LokiStackSizeType, useRequestsAsLimits bool) ComponentResources {
+// ResourceRequirementsForSize returns the resource configuration for a specific LokiStack size
+// with the overrides from the template applied.
+func ResourceRequirementsForSize(size lokiv1.LokiStackSizeType, template *lokiv1.LokiTemplateSpec) ComponentResources {
 	resources := resourceRequirementsTable[size].DeepCopy()
-	if useRequestsAsLimits {
-		resources.IndexGateway.Limits = resources.IndexGateway.Requests.DeepCopy()
-		resources.Ingester.Limits = resources.Ingester.Requests.DeepCopy()
-		resources.Compactor.Limits = resources.Compactor.Requests.DeepCopy()
-		resources.Ruler.Limits = resources.Ruler.Requests.DeepCopy()
-		resources.WALStorage.Limits = resources.WALStorage.Requests.DeepCopy()
-		resources.Querier.Limits = resources.Querier.Requests.DeepCopy()
-		resources.Distributor.Limits = resources.Distributor.Requests.DeepCopy()
-		resources.QueryFrontend.Limits = resources.QueryFrontend.Requests.DeepCopy()
-		resources.Gateway.Limits = resources.Gateway.Requests.DeepCopy()
+	resources.RulerWALStorage = *resources.WALStorage.DeepCopy()
+	if template == nil {
+		return resources
+	}
+
+	for _, c := range []struct {
+		spec             *lokiv1.LokiComponentSpec
+		requests, limits *corev1.ResourceList
+		storage, wal     *resource.Quantity
+	}{
+		{template.IndexGateway, &resources.IndexGateway.Requests, &resources.IndexGateway.Limits, &resources.IndexGateway.PVCSize, nil},
+		{template.Ingester, &resources.Ingester.Requests, &resources.Ingester.Limits, &resources.Ingester.PVCSize, &resources.WALStorage.PVCSize},
+		{template.Compactor, &resources.Compactor.Requests, &resources.Compactor.Limits, &resources.Compactor.PVCSize, nil},
+		{template.Ruler, &resources.Ruler.Requests, &resources.Ruler.Limits, &resources.Ruler.PVCSize, &resources.RulerWALStorage.PVCSize},
+		{template.Querier, &resources.Querier.Requests, &resources.Querier.Limits, nil, nil},
+		{template.Distributor, &resources.Distributor.Requests, &resources.Distributor.Limits, nil, nil},
+		{template.QueryFrontend, &resources.QueryFrontend.Requests, &resources.QueryFrontend.Limits, nil, nil},
+		{template.Gateway, &resources.Gateway.Requests, &resources.Gateway.Limits, nil, nil},
+	} {
+		var custom lokiv1.ComponentResourcesSpec
+		if c.spec != nil {
+			if c.spec.Resources != nil {
+				custom = *c.spec.Resources
+			}
+			if c.storage != nil && c.spec.StorageSize != nil {
+				*c.storage = c.spec.StorageSize.DeepCopy()
+			}
+			if c.wal != nil && c.spec.WALStorageSize != nil {
+				*c.wal = c.spec.WALStorageSize.DeepCopy()
+			}
+		}
+
+		// Kubernetes rejects pods with a request above the limit and uses the limit when the request is missing.
+		loweredRequests := corev1.ResourceList{}
+		for name, limit := range custom.Limits {
+			if request, ok := (*c.requests)[name]; !ok || request.Cmp(limit) > 0 {
+				loweredRequests[name] = limit
+			}
+		}
+		*c.requests = mergeResourceLists(*c.requests, loweredRequests)
+		*c.requests = mergeResourceLists(*c.requests, custom.Requests)
+
+		if template.UseRequestsAsLimits {
+			*c.limits = c.requests.DeepCopy()
+		}
+		*c.limits = mergeResourceLists(*c.limits, custom.Limits)
 	}
 	return resources
+}
+
+func mergeResourceLists(base, override corev1.ResourceList) corev1.ResourceList {
+	if len(override) == 0 {
+		return base
+	}
+	if base == nil {
+		base = corev1.ResourceList{}
+	}
+	maps.Copy(base, override)
+	return base
 }
 
 // StackSizeTable defines the default configurations for each size

@@ -149,11 +149,7 @@ func ApplyDefaultSettings(opts *Options) error {
 		return kverrors.Wrap(err, "failed to merge strict defaults")
 	}
 
-	useRequestsAsLimits := false
-	if opts.Stack.Template != nil {
-		useRequestsAsLimits = opts.Stack.Template.UseRequestsAsLimits
-	}
-	opts.ResourceRequirements = internal.ResourceRequirementsForSize(opts.Stack.Size, useRequestsAsLimits)
+	opts.ResourceRequirements = internal.ResourceRequirementsForSize(opts.Stack.Size, opts.Stack.Template)
 	opts.Stack = *spec
 
 	return nil

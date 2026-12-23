@@ -111,6 +111,15 @@ var (
 	// ErrSchemaRetentionConflict when both schema configuration and retention are changed in the same update.
 	ErrSchemaRetentionConflict = errors.New("Cannot update schemas and retention in the same request. Update retention first, then remove the schema. This ensures each schema is using the correct retention period.")
 
+	// ErrRequestAboveLimit when a custom resource request of a component is higher than its limit.
+	ErrRequestAboveLimit = errors.New("request must be less than or equal to the limit")
+	// ErrStorageSizeNotPositive when a custom volume size of a component is zero or negative.
+	ErrStorageSizeNotPositive = errors.New("storage size must be greater than zero")
+
+	// WarnStorageSizeUpdate warns users that changing a volume size has no effect on existing StatefulSets.
+	WarnStorageSizeUpdate = "Storage size has changed. It is only used when a StatefulSet is created, " +
+		"existing volumes are not resized."
+
 	// WarnRetentionUpdate warns users that changing retention affects schema removal validation
 	WarnRetentionUpdate = "Retention configuration has changed. Retention is enforced by the compactor " +
 		"asynchronously and can take several hours to fully apply (defaults, ~6h before expired " +

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -392,8 +393,25 @@ type OpenshiftOTLPConfig struct {
 	EnableConsoleLabels bool `json:"enableConsoleLabels,omitempty"`
 }
 
+// ComponentResourcesSpec defines the compute resources of a component.
+type ComponentResourcesSpec struct {
+	// Requests overrides the resource requests set by the LokiStack size.
+	// Resources that are not listed keep the value of the LokiStack size.
+	//
+	// +optional
+	// +kubebuilder:validation:Optional
+	Requests corev1.ResourceList `json:"requests,omitempty"`
+
+	// Limits defines the resource limits. If a limit is lower than the request set by the
+	// LokiStack size, the request is lowered to the limit.
+	//
+	// +optional
+	// +kubebuilder:validation:Optional
+	Limits corev1.ResourceList `json:"limits,omitempty"`
+}
+
 // LokiComponentSpec defines the requirements to configure scheduling
-// of each loki component individually.
+// and sizing of each loki component individually.
 type LokiComponentSpec struct {
 	// Replicas defines the number of replica pods of the component.
 	//
@@ -423,6 +441,28 @@ type LokiComponentSpec struct {
 	// +kubebuilder:validation:Optional
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,xDescriptors="urn:alm:descriptor:com.tectonic.ui:podAntiAffinity",displayName="PodAntiAffinity"
 	PodAntiAffinity *corev1.PodAntiAffinity `json:"podAntiAffinity,omitempty"`
+
+	// Resources overrides the CPU and memory set by the LokiStack size.
+	//
+	// +optional
+	// +kubebuilder:validation:Optional
+	Resources *ComponentResourcesSpec `json:"resources,omitempty"`
+
+	// StorageSize overrides the size of the data volume set by the LokiStack size.
+	// Only supported for the compactor, index gateway, ingester and ruler.
+	// It is only used when the StatefulSet is created. Existing volumes are not resized.
+	//
+	// +optional
+	// +kubebuilder:validation:Optional
+	StorageSize *resource.Quantity `json:"storageSize,omitempty"`
+
+	// WALStorageSize overrides the size of the write-ahead log volume set by the LokiStack size.
+	// Only supported for the ingester and ruler.
+	// It is only used when the StatefulSet is created. Existing volumes are not resized.
+	//
+	// +optional
+	// +kubebuilder:validation:Optional
+	WALStorageSize *resource.Quantity `json:"walStorageSize,omitempty"`
 }
 
 // LokiTemplateSpec defines the template of all requirements to configure
@@ -443,6 +483,7 @@ type LokiTemplateSpec struct {
 	//
 	// +optional
 	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:XValidation:rule="!has(self.walStorageSize)", message="walStorageSize is not supported for this component"
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Compactor pods"
 	Compactor *LokiComponentSpec `json:"compactor,omitempty"`
 
@@ -450,6 +491,7 @@ type LokiTemplateSpec struct {
 	//
 	// +optional
 	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:XValidation:rule="!has(self.storageSize) && !has(self.walStorageSize)", message="storageSize and walStorageSize are not supported for this component"
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Distributor pods"
 	Distributor *LokiComponentSpec `json:"distributor,omitempty"`
 
@@ -464,6 +506,7 @@ type LokiTemplateSpec struct {
 	//
 	// +optional
 	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:XValidation:rule="!has(self.storageSize) && !has(self.walStorageSize)", message="storageSize and walStorageSize are not supported for this component"
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Querier pods"
 	Querier *LokiComponentSpec `json:"querier,omitempty"`
 
@@ -471,6 +514,7 @@ type LokiTemplateSpec struct {
 	//
 	// +optional
 	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:XValidation:rule="!has(self.storageSize) && !has(self.walStorageSize)", message="storageSize and walStorageSize are not supported for this component"
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Query Frontend pods"
 	QueryFrontend *LokiComponentSpec `json:"queryFrontend,omitempty"`
 
@@ -478,6 +522,7 @@ type LokiTemplateSpec struct {
 	//
 	// +optional
 	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:XValidation:rule="!has(self.storageSize) && !has(self.walStorageSize)", message="storageSize and walStorageSize are not supported for this component"
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Gateway pods"
 	Gateway *LokiComponentSpec `json:"gateway,omitempty"`
 
@@ -485,6 +530,7 @@ type LokiTemplateSpec struct {
 	//
 	// +optional
 	// +kubebuilder:validation:Optional
+	// +kubebuilder:validation:XValidation:rule="!has(self.walStorageSize)", message="walStorageSize is not supported for this component"
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Index Gateway pods"
 	IndexGateway *LokiComponentSpec `json:"indexGateway,omitempty"`
 
