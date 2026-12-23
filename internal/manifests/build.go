@@ -108,6 +108,11 @@ func BuildAll(opts Options) ([]client.Object, error) {
 		res = append(res, networkPolicyObjs...)
 	}
 
+	// OpenShift assigns the group itself and rejects pods that request another one.
+	if !opts.Gates.OpenShift.Enabled {
+		configureVolumePermissions(res)
+	}
+
 	return res, nil
 }
 

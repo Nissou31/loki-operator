@@ -839,8 +839,9 @@ func TestBuildAll_WithFeatureGates_RestrictedPodSecurityStandard(t *testing.T) {
 
 						require.NotNil(t, spec.SecurityContext.SeccompProfile)
 						require.Equal(t, corev1.SeccompProfileTypeRuntimeDefault, spec.SecurityContext.SeccompProfile.Type)
-					} else {
-						require.Nil(t, spec.SecurityContext)
+					} else if spec.SecurityContext != nil {
+						require.Nil(t, spec.SecurityContext.RunAsNonRoot)
+						require.Nil(t, spec.SecurityContext.SeccompProfile)
 					}
 
 					for _, c := range spec.Containers {
